@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guessgorilla.com | נחש את המפורסם</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    body {
+        min-height: 100vh;
+        font-family: "Rubik", sans-serif;
+        color: #f5f5f5;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+    }
+    .container {
+        width: 100%;
+        height: 100%;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        /* BG pattern from user */
+        --s: 37px;
+        --c: #0000, #282828 0.5deg 119.5deg, #0000 120deg;
+        --g1: conic-gradient(from 60deg at 56.25% calc(425% / 6), var(--c));
+        --g2: conic-gradient(from 180deg at 43.75% calc(425% / 6), var(--c));
+        --g3: conic-gradient(from -60deg at 50% calc(175% / 12), var(--c));
+        background: var(--g1), var(--g1) var(--s) calc(1.73 * var(--s)), var(--g2),
+            var(--g2) var(--s) calc(1.73 * var(--s)), var(--g3) var(--s) 0,
+            var(--g3) 0 calc(1.73 * var(--s)) #1e1e1e;
+        background-size: calc(2 * var(--s)) calc(3.46 * var(--s));
+    }
+    /* Social links menu */
+    .social-menu {
+        display: flex;
+        flex-direction: row;
+        gap: 2em;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 32px;
+    }
+    .social-btn {
+        width: 90px;
+        height: 90px;
+        outline: none;
+        border: none;
+        background: white;
+        border-radius: 24px;
+        box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px, rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;
+        transition: .2s ease-in-out;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .social-btn.tiktok:hover {
+        background: #000;
+    }
+    .social-btn.youtube:hover {
+        background: #FF0000;
+    }
+    .tiktok-logo {
+        width: 48px;
+        height: 48px;
+        display: block;
+    }
+    .youtube-logo {
+        width: 48px;
+        height: 48px;
+        display: block;
+    }
+    .social-btn.tiktok:hover .tiktok-logo path {
+        fill: #fff;
+    }
+    .social-btn.youtube:hover .youtube-logo path {
+        fill: #fff;
+    }
+    /* Game UI styles */
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0 0 20px 0;
+        letter-spacing: 2px;
+        color: #ffe066;
+        text-shadow: 0 2px 8px #222;
+    }
+    h2 {
+        font-size: 1.5rem;
+        margin: 20px 0 10px 0;
+        color: #ffe066;
+    }
+    .hidden { display: none; }
+    .card {
+        background: rgba(40,40,40,0.95);
+        border-radius: 18px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        padding: 32px 24px;
+        margin: 16px 0;
+        max-width: 400px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        border: 1px solid #393838;
+    }
+    #gameScreen {
+        background: #111 !important;
+        border-radius: 18px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        padding: 32px 24px;
+        margin: 16px 0;
+        max-width: 400px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        border: 1px solid #393838;
+        color: #ffe066;
+    }
+    .guess-bg {
+        width: 260px;
+        height: 260px;
+        margin: 20px 0 10px 0;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        background: repeating-linear-gradient(45deg, #92c9b1, #92c9b1 20px, #fff 20px, #fff 40px);
+    }
+    .player-img {
+        width: 240px;
+        height: 240px;
+        object-fit: cover;
+        border: 4px solid #ffe066;
+        border-radius: 12px;
+        background: transparent;
+        position: relative;
+        z-index: 1;
+        display: block;
+        overflow: hidden;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37), 0 2px 16px #222;
+        /* Added shadow */
+    }
+    /* Remove the black overlay from the player image */
+    .player-img.blacked {
+        filter: brightness(0) grayscale(1);
+        background: transparent;
+    }
+    /* Remove the .player-img.blacked::after overlay */
+    .player-img.blacked::after {
+        display: none;
+    }
+    #timer {
+        font-size: 1.3rem;
+        margin: 10px 0 18px 0;
+        color: #ffe066;
+        font-weight: bold;
+        letter-spacing: 1px;
+        background: #282828;
+        border-radius: 8px;
+        padding: 6px 18px;
+        display: inline-block;
+        box-shadow: 0 2px 8px #222;
+    }
+    #scoreboard {
+        margin-top: 20px;
+        font-size: 1.2rem;
+        color: #ffe066;
+        background: #282828;
+        border-radius: 8px;
+        padding: 10px 0;
+        box-shadow: 0 2px 8px #222;
+    }
+    #message {
+        margin-top: 18px;
+        font-size: 1.2rem;
+        color: #ffe066;
+        background: #282828;
+        border-radius: 8px;
+        padding: 10px 0;
+        box-shadow: 0 2px 8px #222;
+        display: none;
+    }
+    .button {
+        font-size: 1.1rem;
+        cursor: pointer;
+        font-family: "Rubik", sans-serif;
+        font-weight: bold;
+        line-height: 1;
+        padding: 0;
+        outline: none;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #ffe066 0%, #ffd700 100%);
+        color: #222;
+        border: none;
+        margin: 12px 0;
+        box-shadow: 0 2px 8px #222;
+        transition: transform 0.1s, box-shadow 0.1s;
+        min-width: 160px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .button:hover {
+        transform: scale(1.04);
+        box-shadow: 0 4px 16px #222;
+        background: linear-gradient(90deg, #ffd700 0%, #ffe066 100%);
+    }
+    .button:active {
+        transform: scale(0.98);
+    }
+    .button > div > span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        font-size: 1.1rem;
+    }
+    .select-wrap {
+        width: 100%;
+        margin: 10px 0 20px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    select {
+        font-size: 1.1rem;
+        padding: 8px 18px;
+        border-radius: 8px;
+        border: 1px solid #ffe066;
+        background: #282828;
+        color: #ffe066;
+        margin-top: 8px;
+        outline: none;
+        transition: border 0.2s;
+    }
+    select:focus {
+        border: 2px solid #ffd700;
+    }
+    .search-label {
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        position: relative;
+        border: 1px solid #393838;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #3D3D3D;
+        padding: 9px;
+        cursor: text;
+        margin: 10px auto 18px auto;
+        max-width: 350px;
+        width: 100%;
+        box-shadow: 0 2px 8px #222;
+    }
+    .search-label:hover {
+        border-color: #ffe066;
+    }
+    .search-label:focus-within {
+        background: #464646;
+        border-color: #ffe066;
+    }
+    .search-label input {
+        outline: none;
+        width: 100%;
+        border: none;
+        background: none;
+        color: rgb(255, 255, 200);
+        font-size: 1.1rem;
+        padding: 6px 0;
+    }
+    .search-label input:focus+.slash-icon,
+    .search-label input:valid+.slash-icon {
+        display: none;
+    }
+    .search-label input:valid~.search-icon {
+        display: block;
+    }
+    .search-label input:valid {
+        width: calc(100% - 22px);
+        transform: translateX(20px);
+    }
+    .search-label svg,
+    .slash-icon {
+        position: absolute;
+        color: #ffe066;
+    }
+    .search-icon {
+        display: none;
+        width: 16px;
+        height: auto;
+        right: 7px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+    .slash-icon {
+        right: 7px;
+        border: 1px solid #ffe066;
+        background: linear-gradient(-225deg, #343434, #ffe066);
+        border-radius: 3px;
+        text-align: center;
+        box-shadow: inset 0 -2px 0 0 #3f3f3f, inset 0 0 1px 1px rgb(94, 93, 93), 0 1px 2px 1px rgba(28, 28, 29, 0.4);
+        cursor: pointer;
+        font-size: 14px;
+        width: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #ffe066;
+    }
+    .slash-icon:active {
+        box-shadow: inset 0 1px 0 0 #3f3f3f, inset 0 0 1px 1px rgb(94, 93, 93), 0 1px 2px 0 rgba(28, 28, 29, 0.4);
+        text-shadow: 0 1px 0 #ffe066;
+        color: transparent;
+    }
+
+    /* Intro and loader screens */
+    #introScreen, #loaderScreen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 9999;
+        background: #111;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #loaderScreen {
+        display: none;
+    }
+    .loader {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .loading-text {
+        color: white;
+        font-size: 14pt;
+        font-weight: 600;
+        margin-left: 10px;
+    }
+    .dot {
+        margin-left: 3px;
+        animation: blink 1.5s infinite;
+    }
+    .dot:nth-child(2) {
+        animation-delay: 0.3s;
+    }
+    .dot:nth-child(3) {
+        animation-delay: 0.6s;
+    }
+    .loading-bar-background {
+        --height: 30px;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        padding: 5px;
+        width: 200px;
+        height: var(--height);
+        background-color: #212121;
+        box-shadow: #0c0c0c -2px 2px 4px 0px inset;
+        border-radius: calc(var(--height) / 2);
+    }
+    .loading-bar {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        --height: 20px;
+        width: 0%;
+        height: var(--height);
+        overflow: hidden;
+        background: rgb(222, 74, 15);
+        background: linear-gradient(
+            0deg,
+            rgba(222, 74, 15, 1) 0%,
+            rgba(249, 199, 79, 1) 100%
+        );
+        border-radius: calc(var(--height) / 2);
+        animation: loading 4s ease-out 1;
+    }
+    .white-bars-container {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+    .white-bar {
+        background: rgb(255, 255, 255);
+        background: linear-gradient(
+            -45deg,
+            rgba(255, 255, 255, 1) 0%,
+            rgba(255, 255, 255, 0) 70%
+        );
+        width: 10px;
+        height: 45px;
+        opacity: 0.3;
+        rotate: 45deg;
+    }
+    @keyframes loading {
+        0% {
+            width: 0;
+        }
+        80% {
+            width: 100%;
+        }
+        100% {
+            width: 100%;
+        }
+    }
+    @keyframes blink {
+        0%,
+        100% {
+            opacity: 0;
+        }
+        50% {
+            opacity: 1;
+        }
+    }
+
+    /* Add to your <style> for better mobile/PC support */
+    @media (max-width: 600px) {
+        .container {
+            padding: 0 2vw;
+        }
+        .card {
+            max-width: 98vw;
+            padding: 16px 4vw;
+        }
+        #musicControls {
+            bottom: 12px;
+            left: 12px;
+            padding: 8px 10px;
+            font-size: 1.1em;
+        }
+        .social-menu {
+            gap: 1em;
+            margin-bottom: 18px;
+        }
+        .social-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+        }
+        .tiktok-logo, .youtube-logo {
+            width: 32px;
+            height: 32px;
+        }
+    }
+</style>
+</head>
+<body>
+<div id="introScreen" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:9999;background:#111;display:flex;align-items:center;justify-content:center;">
+  <video id="introVideo" width="100%" height="100%" style="object-fit:cover;" autoplay muted>
+    <source src="intro.mp4" type="video/mp4">
+    הדפדפן שלך לא תומך בוידאו.
+  </video>
+</div>
+<div id="loaderScreen" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:9998;background:#111;display:none;align-items:center;justify-content:center;">
+  <div class="loader">
+    <div class="loading-text">
+      Loading<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+    </div>
+    <div class="loading-bar-background">
+      <div class="loading-bar">
+        <div class="white-bars-container">
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+          <div class="white-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="container">
+    <!-- SOCIAL LINKS IN THE MIDDLE -->
+    <div class="social-menu">
+        <a href="https://www.tiktok.com/@digidigi305?is_from_webapp=1&sender_device=pc" target="_blank">
+            <button class="social-btn tiktok" title="TikTok">
+                <!-- TikTok SVG logo -->
+                <svg class="tiktok-logo" viewBox="0 0 48 48" fill="none">
+                    <path d="M33.5 14.5c-2.2 0-4-1.8-4-4V8h-5v24a3 3 0 1 1-3-3v-5h-5v5a8 8 0 1 0 8 8V17.5c2.2 1.6 4.8 2.5 7.5 2.5v-5z" fill="#000"/>
+                </svg>
+            </button>
+        </a>
+        <a href="https://www.youtube.com/@DigiDigiFollow.on.tiktok" target="_blank">
+            <button class="social-btn youtube" title="YouTube">
+                <!-- YouTube SVG logo -->
+                <svg class="youtube-logo" viewBox="0 0 48 48" fill="none">
+                    <rect width="48" height="48" rx="24" fill="#fff"/>
+                    <path d="M34 18c0-2-2-2-2-2H16s-2 0-2 2v12c0 2 2 2 2 2h16s2 0 2-2V18zm-10 8v-6l6 3-6 3z" fill="#FF0000"/>
+                </svg>
+            </button>
+        </a>
+        <a href="https://discord.gg/S2JZw2Yrpq" target="_blank">
+            <button class="social-btn" title="Discord" style="background:#5865F2;">
+                <!-- Discord SVG logo -->
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="24" fill="#5865F2"/>
+                    <path d="M34 32c-2.5 2-5.5 2-8 2s-5.5 0-8-2c-2-1.5-3-4-3-6.5V18c0-1.5 1-2.5 2.5-2.5h17c1.5 0 2.5 1 2.5 2.5v7.5c0 2.5-1 5-3 6.5z" fill="#fff"/>
+                    <circle cx="19" cy="27" r="2" fill="#5865F2"/>
+                    <circle cx="29" cy="27" r="2" fill="#5865F2"/>
+                </svg>
+            </button>
+        </a>
+    </div>
+    <!-- MAIN GAME CONTENT -->
+    <div style="flex:1;display:flex;align-items:flex-start;justify-content:center;gap:32px;">
+      <!-- MAIN GAME COLUMN -->
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <!-- MENU SCREEN -->
+        <div id="menuScreen" class="card">
+            <h1>Guessgorilla.com 🦍 נחש את המפורסם</h1>
+            <div class="select-wrap">
+                <label for="difficulty">בחר קושי:</label>
+                <select id="difficulty">
+                    <option value="15">קל (15 שניות)</option>
+                    <option value="10">בינוני (10 שניות)</option>
+                    <option value="5">קשה (5 שניות)</option>
+                </select>
+            </div>
+            <label style="margin-top:10px;">איך משחקים?</label>
+            <div style="color:#ffe066; margin-bottom:10px;">
+                נחש מי בתמונה! כתוב את השם ולחץ נחש.<br>
+                אם צדקת, התמונה תיחשף.
+            </div>
+            <button class="button" onclick="startGame()">
+                <div><span>🎯 התחל משחק</span></div>
+            </button>
+        </div>
+        <!-- GAME SCREEN -->
+        <div id="gameScreen" class="card hidden">
+            <div id="timer">זמן: 15</div>
+            <div class="guess-bg">
+              <img id="playerImage" class="player-img blacked" src="" alt="Player"
+                   onerror="this.onerror=null;this.src='images/default.png';">
+            </div>
+            <!-- Search Bar for Guess -->
+            <label class="search-label">
+                <input type="text" id="guessInput" name="guess" class="input" required="" placeholder="נחש כאן...">
+                <kbd class="slash-icon">/</kbd>
+                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" x="0" y="0" viewBox="0 0 56.966 56.966" style="enable-background:new 0 0 512 512" xml:space="preserve">
+                  <g>
+                    <path d="M55.146 51.887 41.588 37.786A22.926 22.926 0 0 0 46.984 23c0-12.682-10.318-23-23-23s-23 10.318-23 23 10.318 23 23 23c4.761 0 9.298-1.436 13.177-4.162l13.661 14.208c.571.593 1.339.92 2.162.92.779 0 1.518-.297 2.079-.837a3.004 3.004 0 0 0 .083-4.242zM23.984 6c9.374 0 17 7.626 17 17s-7.626 17-17 17-17-7.626-17-17 7.626-17 17-17z" fill="currentColor" data-original="#000000" class=""></path>
+                  </g>
+                </svg>
+            </label>
+            <button class="button" onclick="submitGuess()">
+                <div><span>✅ נחש</span></div>
+            </button>
+            <div id="scoreboard"></div>
+            <div id="message"></div>
+        </div>
+      </div>
+      <!-- LEADERBOARD COLUMN -->
+      <div style="flex:0 0 400px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;">
+        <div id="leaderboardCard" class="card" style="max-width:400px;margin-bottom:16px;">
+            <h2>🏆 לוח תוצאות אונליין</h2>
+            <div id="leaderboardList" style="width:100%;text-align:right;">
+                <div style="color:#ffe066;">טוען...</div>
+            </div>
+            <form id="leaderboardForm" style="margin-top:12px;">
+                <input type="text" id="playerName" placeholder="השם שלך" maxlength="16" style="padding:6px 12px;border-radius:8px;border:1px solid #ffe066;background:#282828;color:#ffe066;">
+                <button type="submit" class="button" style="margin:0 0 0 8px;"><span>שלח ניקוד</span></button>
+            </form>
+        </div>
+      </div>
+      <!-- MINI GAMES COLUMN -->
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;">
+        <div id="miniGamesMenu" class="card">
+            <h2>🎮 מיני משחקים</h2>
+            <button class="button" onclick="startMemoryGame()"><span>🧠 משחק זיכרון</span></button>
+            <button class="button" onclick="startFastClickGame()"><span>⚡ משחק קליקים מהירים</span></button>
+            <div id="miniGameArea"></div>
+        </div>
+      </div>
+    </div>
+    <a href="https://your-link.com" target="_blank">הטקסט שלך כאן</a>
+</div>
+<audio id="bgMusic" src="music.mp3" loop></audio>
+<div id="musicControls" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:#222;border-radius:24px;padding:10px 18px;box-shadow:0 2px 8px #222;display:flex;align-items:center;gap:10px;">
+    <button id="musicPlayBtn" aria-label="Play music" style="background:none;border:none;color:#ffe066;font-size:1.5em;cursor:pointer;">▶️</button>
+    <button id="musicPauseBtn" aria-label="Pause music" style="background:none;border:none;color:#ffe066;font-size:1.5em;cursor:pointer;display:none;">⏸️</button>
+    <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="1" style="width:80px;accent-color:#ffe066;" aria-label="Volume">
+    <span id="musicStatus" style="color:#ffe066;font-weight:bold;">Music Off</span>
+</div>
+<script>
+// ===== CONFIG =====
+const players = [
+    { name: "סטריקון", img: "images/strikon.png" },
+    { name: "וויט שאדו", img: "images/whiteshadow.png" },
+    { name: "קאפי גרוזיני", img: "images/capygruzini.png" },
+    { name: "דיגי דרגון", img: "images/dragon.png" },
+    { name: "שארק", img: "images/gorilla24x2.png" },
+    { name: "מנגו", img: "images/mango.png" }
+];
+
+let currentIndex = 0;
+let timeLeft = 15;
+let timer;
+let currentPlayerName = "";
+
+function startGame() {
+    currentIndex = 0;
+    timeLeft = parseInt(document.getElementById("difficulty").value);
+    document.getElementById("menuScreen").classList.add("hidden");
+    document.getElementById("gameScreen").classList.remove("hidden");
+    document.getElementById("message").style.display = "none";
+    startRound();
+}
+
+function startRound() {
+    if (currentIndex >= players.length) {
+        showScoreboard();
+        return;
+    }
+    const player = players[currentIndex];
+    currentPlayerName = player.name.trim().toLowerCase();
+    const img = document.getElementById("playerImage");
+    img.classList.add("blacked");
+    img.src = player.img;
+    document.getElementById("guessInput").value = "";
+    timeLeft = parseInt(document.getElementById("difficulty").value);
+    updateTimer();
+    document.getElementById("message").style.display = "none";
+
+    clearInterval(timer);
+    timer = setInterval(() => {
+        timeLeft--;
+        updateTimer();
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            showLoseMessage(player.name);
+            setTimeout(nextRound, 2000);
+        }
+    }, 1000);
+}
+
+function submitGuess() {
+    let guess = document.getElementById("guessInput").value.trim().toLowerCase();
+    if (guess === currentPlayerName) {
+        clearInterval(timer);
+        document.getElementById("playerImage").classList.remove("blacked");
+        document.getElementById("message").style.display = "block";
+        document.getElementById("message").innerText = "ניחוש נכון!";
+        setTimeout(() => {
+            document.getElementById("message").style.display = "none";
+            nextRound();
+        }, 1500);
+    } else {
+        document.getElementById("message").style.display = "block";
+        document.getElementById("message").innerText = "ניחוש שגוי!";
+        setTimeout(() => {
+            document.getElementById("message").style.display = "none";
+        }, 1200);
+    }
+}
+
+function nextRound() {
+    currentIndex++;
+    startRound();
+}
+
+function updateTimer() {
+    document.getElementById("timer").innerText = `זמן: ${timeLeft}`;
+}
+
+function showLoseMessage(correctName) {
+    document.getElementById("message").style.display = "block";
+    document.getElementById("message").innerText = `הפסדת! השחקן היה: ${correctName}`;
+    document.getElementById("playerImage").classList.remove("blacked");
+}
+
+function showScoreboard() {
+    document.getElementById("scoreboard").innerHTML = "<h2>סיימת!</h2>";
+    document.getElementById("gameScreen").classList.add("hidden");
+    document.getElementById("menuScreen").classList.remove("hidden");
+}
+
+// ===== MINI GAMES LOGIC =====
+function showMiniGamesMenu() {
+    document.getElementById("menuScreen").classList.add("hidden");
+    document.getElementById("gameScreen").classList.add("hidden");
+    document.getElementById("miniGamesMenu").classList.remove("hidden");
+    document.getElementById("miniGameArea").innerHTML = "";
+}
+
+function backToMainMenu() {
+    document.getElementById("miniGamesMenu").classList.add("hidden");
+    document.getElementById("menuScreen").classList.remove("hidden");
+}
+
+// Mini Game 1: Memory Game with player images
+function startMemoryGame() {
+    const area = document.getElementById("miniGameArea");
+    area.innerHTML = "<h3>מצא את הזוגות!</h3>";
+    // Use player images, two of each for pairs
+    let cards = [];
+    players.forEach((p, i) => {
+        cards.push({img: p.img, idx: i});
+        cards.push({img: p.img, idx: i});
+    });
+    cards = cards.sort(() => Math.random() - 0.5);
+    let html = '<div style="display:grid;grid-template-columns:repeat(4,60px);gap:10px;justify-content:center;">';
+    cards.forEach((c, i) => {
+        html += `<button class="memCard" data-idx="${i}" style="width:60px;height:60px;padding:0;" onclick="flipCard(this)"></button>`;
+    });
+    html += '</div>';
+    area.innerHTML += html;
+    window.memoryGame = {cards, flipped: [], matched: []};
+}
+
+function flipCard(btn) {
+    const idx = btn.getAttribute("data-idx");
+    if (window.memoryGame.matched.includes(idx) || window.memoryGame.flipped.includes(idx)) return;
+    const card = window.memoryGame.cards[idx];
+    btn.innerHTML = `<img src="${card.img}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`;
+    window.memoryGame.flipped.push(idx);
+    if (window.memoryGame.flipped.length === 2) {
+        const [i1, i2] = window.memoryGame.flipped;
+        if (window.memoryGame.cards[i1].img === window.memoryGame.cards[i2].img) {
+            window.memoryGame.matched.push(i1, i2);
+            window.memoryGame.flipped = [];
+            if (window.memoryGame.matched.length === window.memoryGame.cards.length) {
+                setTimeout(() => {
+                    document.getElementById("miniGameArea").innerHTML += "<div style='color:#ffe066;font-size:1.2em;'>ניצחת!</div>";
+                }, 500);
+            }
+        } else {
+            setTimeout(() => {
+                document.querySelectorAll(".memCard")[i1].innerHTML = "";
+                document.querySelectorAll(".memCard")[i2].innerHTML = "";
+                window.memoryGame.flipped = [];
+            }, 800);
+        }
+    }
+}
+
+// Mini Game 2: Fast Click Game with player images
+function startFastClickGame() {
+    const area = document.getElementById("miniGameArea");
+    area.innerHTML = "<h3>לחץ כמה שיותר פעמים ב-5 שניות!</h3>";
+    let clicks = 0;
+    // Show a random player image each click
+    area.innerHTML += `<div id="fastClickImg" style="margin-bottom:10px;">
+        <img src="${players[0].img}" style="width:80px;height:80px;object-fit:cover;border-radius:12px;">
+    </div>
+    <button id="fastClickBtn" class="button" style="margin:20px;">לחץ אותי!</button>
+    <div id="fastClickScore" style="font-size:1.2em;color:#ffe066;margin-top:10px;">ניקוד: 0</div>`;
+    document.getElementById("fastClickBtn").onclick = () => {
+        clicks++;
+        document.getElementById("fastClickScore").innerText = "ניקוד: " + clicks;
+        // Change image to a random player
+        const rnd = Math.floor(Math.random() * players.length);
+        document.getElementById("fastClickImg").innerHTML =
+            `<img src="${players[rnd].img}" style="width:80px;height:80px;object-fit:cover;border-radius:12px;">`;
+    };
+    setTimeout(() => {
+        document.getElementById("fastClickBtn").disabled = true;
+        document.getElementById("fastClickScore").innerText = "הניקוד שלך: " + clicks;
+        area.innerHTML += "<div style='color:#ffe066;font-size:1.2em;'>המשחק נגמר!</div>";
+    }, 5000);
+}
+
+// Add a button to open mini games in your main menu:
+document.getElementById("menuScreen").innerHTML += `
+    <button class="button" onclick="showMiniGamesMenu()">
+        <span>🎮 מיני משחקים</span>
+    </button>
+`;
+
+window.onload = function() {
+  document.querySelector('.container').style.display = 'none';
+  const introScreen = document.getElementById('introScreen');
+  const loaderScreen = document.getElementById('loaderScreen');
+  const introVideo = document.getElementById('introVideo');
+
+  function showLoaderThenGame() {
+    introScreen.style.display = 'none';
+    loaderScreen.style.display = 'flex';
+    setTimeout(() => {
+      loaderScreen.style.display = 'none';
+      document.querySelector('.container').style.display = '';
+    }, 4000); // Loader duration
+  }
+
+  introVideo.onended = showLoaderThenGame;
+  introVideo.onerror = showLoaderThenGame;
+};
+
+// ===== MUSIC PLAYER LOGIC =====
+const bgMusic = document.getElementById("bgMusic");
+const musicPlayBtn = document.getElementById("musicPlayBtn");
+const musicPauseBtn = document.getElementById("musicPauseBtn");
+const musicStatus = document.getElementById("musicStatus");
+const musicVolume = document.getElementById("musicVolume");
+
+musicPlayBtn.addEventListener("click", () => {
+    bgMusic.play();
+    musicPlayBtn.style.display = "none";
+    musicPauseBtn.style.display = "inline";
+    musicStatus.innerText = "Music On";
+});
+
+musicPauseBtn.addEventListener("click", () => {
+    bgMusic.pause();
+    musicPlayBtn.style.display = "inline";
+    musicPauseBtn.style.display = "none";
+    musicStatus.innerText = "Music Off";
+});
+
+musicVolume.addEventListener("input", () => {
+    bgMusic.volume = musicVolume.value;
+});
+
+const playBtn = document.getElementById('musicPlayBtn');
+const pauseBtn = document.getElementById('musicPauseBtn');
+const statusSpan = document.getElementById('musicStatus');
+
+playBtn.onclick = function() {
+    bgMusic.play();
+    playBtn.style.display = 'none';
+    pauseBtn.style.display = '';
+    statusSpan.textContent = 'Music On';
+};
+pauseBtn.onclick = function() {
+    bgMusic.pause();
+    playBtn.style.display = '';
+    pauseBtn.style.display = 'none';
+    statusSpan.textContent = 'Music Off';
+};
+
+// Optional: Pause music when page unloads
+window.addEventListener('beforeunload', () => bgMusic.pause());
+
+// Add this to your <script> section
+// Node.js backend example (replace with your actual API endpoint)
+const LEADERBOARD_API = "http://localhost:5500/leaderboard"; // Change to your actual API URL
+const leaderboardList = document.getElementById("leaderboardList");
+
+function fetchLeaderboard() {
+    leaderboardList.innerHTML = '<div style="color:#ffe066;">טוען...</div>';
+    fetch(LEADERBOARD_API)
+        .then(res => res.json())
+        .then(scores => {
+            scores = scores.sort((a, b) => b.score - a.score).slice(0, 10);
+            leaderboardList.innerHTML = scores.length ? scores.map((s, i) =>
+                `<div style="margin-bottom:4px;"><b>${i+1}.</b> ${s.name} — <span style="color:#ffd700">${s.score}</span></div>`
+            ).join('') : '<div style="color:#ffe066;">אין תוצאות עדיין</div>';
+        })
+        .catch(() => leaderboardList.innerHTML = '<div style="color:#ffe066;">שגיאה בטעינה</div>');
+}
+fetchLeaderboard();
+
+leaderboardForm.onsubmit = function(e) {
+    e.preventDefault();
+    let name = playerNameInput.value.trim();
+    if (!name) return;
+    let score = window.lastScore || 0;
+    fetch(LEADERBOARD_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, score })
+    }).then(() => {
+        fetchLeaderboard();
+        playerNameInput.value = '';
+    });
+};
+
+// When game ends, set window.lastScore for leaderboard
+function showScoreboard() {
+    let score = currentIndex;
+    window.lastScore = score;
+    document.getElementById("scoreboard").innerHTML = `<h2>סיימת!</h2><div>הניקוד שלך: <b>${score}</b></div>`;
+    document.getElementById("gameScreen").classList.add("hidden");
+    document.getElementById("menuScreen").classList.remove("hidden");
+}
+
+// Make sure your Node.js server is running and accessible at the LEADERBOARD_API URL.
+// If you run locally, use http://localhost:3000/leaderboard
+// If you deploy, use your public server URL.
+
+// If you still get "שגיאה בטעינה", check:
+// 1. The Node.js server is running and CORS is enabled.
+// 2. The endpoint /leaderboard returns a JSON array (not an object).
+// 3. The browser can reach the server (no firewall, correct port).
+
+// Example Node.js Express endpoint:
+/*
+const express = require('express');
+const cors = require('cors');
+const app = express();
+app.use(cors());
+app.use(express.json());
+let leaderboard = [];
+app.get('/leaderboard', (req, res) => res.json(leaderboard));
+app.post('/leaderboard', (req, res) => {
+  leaderboard.push(req.body);
+  res.json({ success: true });
+});
+app.listen(3000);
+*/
+</script>
+</body>
+</html>
